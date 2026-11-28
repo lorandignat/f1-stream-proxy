@@ -1,7 +1,9 @@
 services:
   f1-stream-proxy:
-    build: .
-    image: f1-stream-proxy:latest
+    # Published image built by GitHub Actions from this repo.
+    # Pull it with: docker compose pull && docker compose up -d
+    image: ghcr.io/lorandignat/f1-stream-proxy:latest
+    # build: .   # uncomment ONLY for a local build instead of the GHCR image
     container_name: f1-stream-proxy
     ports:
       - "9080:9080"
