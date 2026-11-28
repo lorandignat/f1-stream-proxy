@@ -60,6 +60,8 @@ docker-compose.yml
 | PREBUFFER_SEGMENTS | 8 | segments fetched before a playlist is returned (startup buffer) |
 | PREFETCH_CONCURRENCY | 4 | parallel segment downloads |
 | PREFETCH_INTERVAL_SEC | 2 | how often watched channels are warmed ahead (0 = off) |
+| EXTRACT_TIMEOUT_MS | 50000 | how long to wait for a player to load during extraction |
+| EXTRACT_BLOCK_ADS | true | block known ad/popup domains while extracting |
 | LOG_LEVEL | info | debug/info/warn/error |
 
 ## Decisions and questions
