@@ -1,7 +1,7 @@
 import { scrapeListing } from './scraper.js';
 import { scrapeGkstreams } from './gkstreams.js';
 import { extractStreamUrl } from './extractor.js';
-import { fetchSchedule, upcomingRaces } from './schedule.js';
+import { fetchSchedule } from './schedule.js';
 import { setChannels, state } from './store.js';
 import { createLogger } from './logger.js';
 
@@ -82,9 +82,6 @@ export function createScheduler({ config, logger }) {
           return { link, stream, error };
         }));
         for (const { link, stream, error } of results) {
-          if (!stream || !stream.url) {
-            log.info('no working stream:', link.id, error || '');
-          }
           channels.push({
             id: link.id,
             title: link.title,
@@ -104,11 +101,21 @@ export function createScheduler({ config, logger }) {
           if (stream && stream.url) log.info('extracted', link.id, stream.url);
           else log.info('no working stream:', link.id, error || '');
         }
-        setChannels(channels.filter((c) => c.streamUrl));
-        state.lastScrape = new Date().toISOString();
+      }
+
+      const working = channels.filter((c) => c.streamUrl);
+      // Publish once, at the end: publishing inside the batch loop made the
+      // channel list flicker and could leave it empty if the first batch failed.
+      // If a scrape produced no candidates at all (all sources down) keep the
+      // previous good list rather than wiping it.
+      if (unique.length > 0) {
+        setChannels(working);
+      } else {
+        log.warn('scrape returned no candidates; keeping previous channels');
       }
       state.errors = errors;
-      log.info('total working channels:', channels.filter((c) => c.streamUrl).length);
+      state.lastScrape = new Date().toISOString();
+      log.info('total working channels:', working.length);
     } catch (e) {
       log.error('scrape failed', e.message);
       errors.push(`fatal: ${e.message}`);

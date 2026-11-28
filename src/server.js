@@ -82,14 +82,15 @@ export function createServer({ config, proxy, logger, scheduler }) {
   app.get('/stream/:id/fetch', async (req, res) => {
     const ch = findChannel(req.params.id);
     const u = req.query.u;
-    if (!ch || !u) return res.status(400).send('missing u');
+    if (!ch) return res.status(404).send('not found');
+    if (!u) return res.status(400).send('missing u');
     const o = origin(req);
     try {
       const r = await proxy.fetchResource(u, ch.referer || ch.url, ch.id, o);
       res.type(r.contentType);
-      if (r.kind === 'm3u8') res.send(r.body);
-      else res.send(r.body);
+      res.send(r.body);
     } catch (e) {
+      if (e.status === 403) return res.status(403).send('forbidden upstream');
       logger.error('fetch proxy error', e.message);
       res.status(502).send('upstream error');
     }

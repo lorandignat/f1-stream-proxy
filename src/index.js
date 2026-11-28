@@ -18,17 +18,19 @@ const app = createServer({ config, proxy, logger, scheduler });
 
 // Keep recently-watched channels buffered ahead of the player.
 let warming = false;
-setInterval(async () => {
-  if (warming || config.prefetchIntervalSec <= 0) return;
-  warming = true;
-  try {
-    await proxy.prefetchActive(getChannels());
-  } catch (e) {
-    logger.warn('prefetch failed', e.message);
-  } finally {
-    warming = false;
-  }
-}, Math.max(1, config.prefetchIntervalSec) * 1000);
+if (config.prefetchIntervalSec > 0) {
+  setInterval(async () => {
+    if (warming) return;
+    warming = true;
+    try {
+      await proxy.prefetchActive(getChannels());
+    } catch (e) {
+      logger.warn('prefetch failed', e.message);
+    } finally {
+      warming = false;
+    }
+  }, config.prefetchIntervalSec * 1000);
+}
 
 app.listen(config.port, () => {
   logger.info(`listening on ${config.port}`);

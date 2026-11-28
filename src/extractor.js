@@ -119,7 +119,7 @@ export async function extractStreamUrl(streamPageUrl, opts = {}) {
     if (!u || typeof u !== 'string') return;
     if (/\.m3u8(\?|$)/i.test(u)) { if (!found.m3u8.includes(u)) found.m3u8.push(u); }
     else if (/\.mp4(\?|$)/i.test(u)) { if (!found.mp4.includes(u)) found.mp4.push(u); }
-    else if (/indianservers|secure\/|\.ts(\?|$)|\/stream|playlist/i.test(u)) { if (!found.other.includes(u)) found.other.push(u); }
+    else if (/indianservers|secure\/|\.ts(\?|$)/i.test(u)) { if (!found.other.includes(u)) found.other.push(u); }
   };
   // Pull any stream-looking URLs out of an arbitrary text blob (response bodies,
   // websocket frames, player config, etc).
@@ -287,7 +287,10 @@ export async function extractStreamUrl(streamPageUrl, opts = {}) {
     logger?.warn?.('no stream found. captured domains:', domains.slice(0, 25).join(', '));
     logger?.warn?.('all urls:', allUrls.slice(-25).join(' | '));
   }
-  const pick = found.m3u8[0] || found.mp4[0] || found.other[0] || null;
+  // Prefer real HLS/MP4. Only fall back to `other` if it actually looks like a
+  // playable media URL (a loose match there risks returning an ad/tracking URL).
+  const other = found.other.find((u) => /\.ts(\?|$)|indianservers|\/secure\//i.test(u)) || null;
+  const pick = found.m3u8[0] || found.mp4[0] || other;
   return {
     url: pick,
     type: pick && /\.m3u8/i.test(pick) ? 'hls' : pick && /\.mp4/i.test(pick) ? 'mp4' : 'unknown',

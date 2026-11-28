@@ -15,3 +15,8 @@ test('buildPlaylist filters none when given list', () => {
   const out = buildPlaylist([], 'http://x');
   assert.equal(out, '#EXTM3U\n');
 });
+
+test('buildPlaylist escapes quotes in titles', () => {
+  const out = buildPlaylist([{ id: 'a', title: 'Race "A"' }], 'http://x');
+  assert.match(out, /tvg-name="Race 'A'"/);
+});

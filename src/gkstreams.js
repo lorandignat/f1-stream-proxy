@@ -1,14 +1,21 @@
 const API_URL = 'https://api.reedstreams.link/api/matches/all';
 
+function isoOrEmpty(value) {
+  if (!value) return '';
+  const d = new Date(value);
+  return isNaN(d.getTime()) ? '' : d.toISOString();
+}
+
 function resolveApiUrl(input) {
   try {
     const u = new URL(input);
     const id = u.searchParams.get('id');
     // specific match page (gkstreams3.click/?id=...) -> filter by id
     if (id) return { apiUrl: API_URL, filterId: id };
-    // gkstreams listing page or any gkstreams host -> all formula matches
-    if (u.hostname.includes('gkstreams') || u.hostname.includes('reedstreams.link')) {
-      return { apiUrl: API_URL, filterId: null };
+    // gkstreams/reedstreams: use the given API path if it is one, so a custom
+    // endpoint keeps working; otherwise fall back to the known API.
+    if (u.hostname.includes('reedstreams.link') || u.hostname.includes('gkstreams')) {
+      return { apiUrl: u.pathname.includes('/api/') ? input : API_URL, filterId: null };
     }
   } catch {}
   if (input && input.includes('reedstreams.link')) return { apiUrl: input, filterId: null };
@@ -44,8 +51,8 @@ export async function scrapeGkstreams(fetchImpl = fetch, ua, apiUrl = API_URL) {
         group: 'Motorsport',
         description: `${title} (${s.name})`,
         resolution,
-        scheduleStart: m.date ? new Date(m.date).toISOString() : '',
-        scheduleEnd: m.ends_at ? new Date(m.ends_at).toISOString() : '',
+        scheduleStart: isoOrEmpty(m.date),
+        scheduleEnd: isoOrEmpty(m.ends_at),
       });
     }
   }

@@ -12,11 +12,25 @@ function num(value, fallback) {
   return Number.isFinite(n) ? n : fallback;
 }
 
-function parseSources(str) {
+// Infer a source type when the entry is a bare URL (no "type:" prefix).
+function inferSourceType(url) {
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    if (host.includes('gkstreams') || host.includes('reedstreams')) return 'gkstreams';
+  } catch {}
+  return 'vipbox';
+}
+
+export function parseSources(str) {
   const out = [];
   for (const part of (str || '').split(',')) {
     const t = part.trim();
     if (!t) continue;
+    // A bare URL must not be split on its scheme's colon ("https:").
+    if (/^https?:\/\//i.test(t)) {
+      out.push({ type: inferSourceType(t), url: t });
+      continue;
+    }
     const idx = t.indexOf(':');
     if (idx < 0) { out.push({ type: 'vipbox', url: t }); continue; }
     const type = t.slice(0, idx).trim().toLowerCase();
@@ -29,7 +43,7 @@ function parseSources(str) {
 export const config = {
   // --- essentials (sensible defaults; override only if needed) ---
   port: num(process.env.PORT, 9080),
-  scrapeIntervalMin: num(process.env.SCRAPE_INTERVAL_MIN, 15),
+  scrapeIntervalMin: Math.max(1, num(process.env.SCRAPE_INTERVAL_MIN, 15)),
   sources: parseSources(process.env.SOURCES || DEFAULT_SOURCES),
   raceWindowHours: num(process.env.RACE_WINDOW_HOURS, 48),
   scheduleApi: process.env.SCHEDULE_API || 'https://api.jolpi.ca/ergast/f1/current.json',
@@ -38,12 +52,12 @@ export const config = {
   userAgent: process.env.USER_AGENT || DEFAULT_UA,
 
   // --- buffering (advanced) ---
-  segmentCacheMax: num(process.env.SEGMENT_CACHE_MAX, 300),
-  prebufferSegments: num(process.env.PREBUFFER_SEGMENTS, 8),
-  prefetchConcurrency: num(process.env.PREFETCH_CONCURRENCY, 4),
-  prefetchIntervalSec: num(process.env.PREFETCH_INTERVAL_SEC, 2),
+  segmentCacheMax: Math.max(1, num(process.env.SEGMENT_CACHE_MAX, 300)),
+  prebufferSegments: Math.max(0, num(process.env.PREBUFFER_SEGMENTS, 8)),
+  prefetchConcurrency: Math.max(1, num(process.env.PREFETCH_CONCURRENCY, 4)),
+  prefetchIntervalSec: Math.max(0, num(process.env.PREFETCH_INTERVAL_SEC, 2)),
 
   // --- extraction (advanced) ---
-  extractTimeoutMs: num(process.env.EXTRACT_TIMEOUT_MS, 50000),
+  extractTimeoutMs: Math.max(1000, num(process.env.EXTRACT_TIMEOUT_MS, 50000)),
   extractBlockAds: process.env.EXTRACT_BLOCK_ADS !== 'false',
 };

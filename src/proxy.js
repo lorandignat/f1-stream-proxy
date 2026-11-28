@@ -4,6 +4,30 @@ export function createProxy({ segmentCacheMax, userAgent, logger, prebufferSegme
   const segCache = new LruCache(segmentCacheMax);
   // id -> last time a client requested that channel's playlist
   const lastSeen = new Map();
+  // id -> hostnames that appeared in that channel's playlist. The `/fetch`
+  // endpoint only proxies to these, so it can't be used as an open proxy.
+  const allowedHosts = new Map();
+
+  function hostOf(u) {
+    try { return new URL(u).hostname.toLowerCase(); } catch { return null; }
+  }
+
+  function allowHost(id, absUrl) {
+    if (!id) return;
+    const host = hostOf(absUrl);
+    if (!host) return;
+    let set = allowedHosts.get(id);
+    if (!set) { set = new Set(); allowedHosts.set(id, set); }
+    set.add(host);
+  }
+
+  function isAllowed(id, absUrl) {
+    if (!id) return false;
+    const host = hostOf(absUrl);
+    if (!host) return false;
+    const set = allowedHosts.get(id);
+    return !!set && set.has(host);
+  }
 
   const headersFor = (referer) => ({
     'User-Agent': userAgent,
@@ -12,7 +36,11 @@ export function createProxy({ segmentCacheMax, userAgent, logger, prebufferSegme
   });
 
   async function fetchUpstream(url, referer) {
-    const res = await fetch(url, { headers: headersFor(referer) });
+    const res = await fetch(url, {
+      headers: headersFor(referer),
+      // Don't let a hung upstream stall a player indefinitely.
+      signal: AbortSignal.timeout(20000),
+    });
     if (!res.ok) throw new Error(`upstream ${res.status} for ${url}`);
     return res;
   }
@@ -50,6 +78,7 @@ export function createProxy({ segmentCacheMax, userAgent, logger, prebufferSegme
   }
 
   function rewriteM3u8(text, baseUrl, id, origin) {
+    allowHost(id, baseUrl);
     const lines = text.split(/\r?\n/);
     const out = [];
     for (const line of lines) {
@@ -58,11 +87,13 @@ export function createProxy({ segmentCacheMax, userAgent, logger, prebufferSegme
         // rewrite URI="..." attributes inside tags
         out.push(line.replace(/URI="([^"]+)"/g, (_, u) => {
           const abs = resolveUrl(u, baseUrl);
+          allowHost(id, abs);
           return `URI="${origin}/stream/${id}/fetch?u=${encodeURIComponent(abs)}"`;
         }));
         continue;
       }
       const abs = resolveUrl(trimmed, baseUrl);
+      allowHost(id, abs);
       out.push(`${origin}/stream/${id}/fetch?u=${encodeURIComponent(abs)}`);
     }
     return out.join('\n');
@@ -88,6 +119,7 @@ export function createProxy({ segmentCacheMax, userAgent, logger, prebufferSegme
 
   async function fetchPlaylist(upstreamUrl, referer, id, origin) {
     if (id) lastSeen.set(id, Date.now());
+    allowHost(id, upstreamUrl);
     const res = await fetchUpstream(upstreamUrl, referer);
     const text = await res.text();
     const ct = res.headers.get('content-type') || '';
@@ -125,6 +157,11 @@ export function createProxy({ segmentCacheMax, userAgent, logger, prebufferSegme
   }
 
   async function fetchResource(url, referer, id, origin) {
+    if (!isAllowed(id, url)) {
+      const err = new Error('upstream host not allowed');
+      err.status = 403;
+      throw err;
+    }
     const cached = segCache.get(url);
     let buf, contentType;
     if (cached) {

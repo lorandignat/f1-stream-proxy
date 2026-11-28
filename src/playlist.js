@@ -1,7 +1,7 @@
 export function buildPlaylist(channels, origin) {
   const lines = ['#EXTM3U'];
   for (const ch of channels) {
-    const name = (ch.title || ch.id).replace(/[\r\n]/g, ' ');
+    const name = (ch.title || ch.id).replace(/[\r\n]/g, ' ').replace(/"/g, "'");
     const attrs = [`tvg-id="${ch.id}"`, `tvg-name="${name}"`];
     if (ch.logo) attrs.push(`tvg-logo="${ch.logo}"`);
     if (ch.group) attrs.push(`group-title="${ch.group}"`);
