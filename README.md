@@ -56,7 +56,10 @@ docker-compose.yml
 | SCHEDULE_API | https://api.jolpi.ca/ergast/f1/current.json | F1 schedule API (Jolpi/Ergast) |
 | RACE_WINDOW_HOURS | 48 | only scrape/extract when a race is within this many hours (0 = always) |
 | CACHE_TTL_SEC | 300 | stream URL cache TTL |
-| SEGMENT_CACHE_MAX | 64 | max cached segments |
+| SEGMENT_CACHE_MAX | 300 | max cached segments (raise for a bigger buffer) |
+| PREBUFFER_SEGMENTS | 8 | segments fetched before a playlist is returned (startup buffer) |
+| PREFETCH_CONCURRENCY | 4 | parallel segment downloads |
+| PREFETCH_INTERVAL_SEC | 2 | how often watched channels are warmed ahead (0 = off) |
 | LOG_LEVEL | info | debug/info/warn/error |
 
 ## Decisions and questions

@@ -21,7 +21,10 @@ export const config = {
   scrapeIntervalMin: Number(process.env.SCRAPE_INTERVAL_MIN || 15),
   sources: parseSources(process.env.SOURCES || DEFAULT_SOURCES),
   cacheTtlSec: Number(process.env.CACHE_TTL_SEC || 300),
-  segmentCacheMax: Number(process.env.SEGMENT_CACHE_MAX || 64),
+  segmentCacheMax: Number(process.env.SEGMENT_CACHE_MAX || 300),
+  prebufferSegments: Number(process.env.PREBUFFER_SEGMENTS || 8),
+  prefetchConcurrency: Number(process.env.PREFETCH_CONCURRENCY || 4),
+  prefetchIntervalSec: Number(process.env.PREFETCH_INTERVAL_SEC || 2),
   logLevel: process.env.LOG_LEVEL || 'info',
   userAgent:
     process.env.USER_AGENT ||
