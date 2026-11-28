@@ -1,6 +1,6 @@
 import { LruCache } from './cache.js';
 
-export function createProxy({ segmentCacheMax, userAgent, logger, prebufferSegments = 6, prefetchConcurrency = 4 }) {
+export function createProxy({ segmentCacheMax, userAgent, logger, prebufferSegments = 8, prefetchConcurrency = 4 }) {
   const segCache = new LruCache(segmentCacheMax);
   // id -> last time a client requested that channel's playlist
   const lastSeen = new Map();

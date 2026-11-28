@@ -48,21 +48,31 @@ docker-compose.yml
 
 ## Configuration (env)
 
+Everything has a default, so the app works with **no environment at all**. The
+only settings most people touch are `SOURCES` and `SCRAPE_INTERVAL_MIN`.
+
+### Essentials
+
 | Var | Default | Meaning |
 | --- | --- | --- |
 | PORT | 9080 | HTTP port |
 | SCRAPE_INTERVAL_MIN | 15 | minutes between listing scrapes |
-| SOURCES | vipbox:https://vipbox1.com/moto_gp,gkstreams:https://gkstreams.top/Formula/ | comma-separated list of `type:url` sources (vipbox, gkstreams) |
-| SCHEDULE_API | https://api.jolpi.ca/ergast/f1/current.json | F1 schedule API (Jolpi/Ergast) |
+| SOURCES | vipbox:https://vipbox1.com/,gkstreams:https://api.reedstreams.link/api/matches/all | comma-separated `type:url` sources (vipbox, gkstreams) |
 | RACE_WINDOW_HOURS | 48 | only scrape/extract when a race is within this many hours (0 = always) |
-| CACHE_TTL_SEC | 300 | stream URL cache TTL |
+
+### Optional / advanced (defaults are fine)
+
+| Var | Default | Meaning |
+| --- | --- | --- |
+| SCHEDULE_API | https://api.jolpi.ca/ergast/f1/current.json | F1 schedule API (Jolpi/Ergast) |
+| PUBLIC_URL | (auto) | external base URL used in playlist/EPG links |
+| LOG_LEVEL | info | debug/info/warn/error |
 | SEGMENT_CACHE_MAX | 300 | max cached segments (raise for a bigger buffer) |
 | PREBUFFER_SEGMENTS | 8 | segments fetched before a playlist is returned (startup buffer) |
 | PREFETCH_CONCURRENCY | 4 | parallel segment downloads |
 | PREFETCH_INTERVAL_SEC | 2 | how often watched channels are warmed ahead (0 = off) |
 | EXTRACT_TIMEOUT_MS | 50000 | how long to wait for a player to load during extraction |
 | EXTRACT_BLOCK_ADS | true | block known ad/popup domains while extracting |
-| LOG_LEVEL | info | debug/info/warn/error |
 
 ## Decisions and questions
 

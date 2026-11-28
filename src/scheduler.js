@@ -69,7 +69,13 @@ export function createScheduler({ config, logger }) {
           let stream = null;
           let error = null;
           try {
-            stream = await extractStreamUrl(link.url, { userAgent: config.userAgent, referer: link.referer || link.url, logger: log });
+            stream = await extractStreamUrl(link.url, {
+              userAgent: config.userAgent,
+              referer: link.referer || link.url,
+              logger: log,
+              timeoutMs: config.extractTimeoutMs,
+              blockAds: config.extractBlockAds,
+            });
           } catch (e) {
             error = e.message;
           }

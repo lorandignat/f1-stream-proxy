@@ -1,24 +1,12 @@
 services:
   f1-stream-proxy:
-    # Published image built by GitHub Actions from this repo.
-    # Pull it with: docker compose pull && docker compose up -d
     image: ghcr.io/lorandignat/f1-stream-proxy:latest
-    # build: .   # uncomment ONLY for a local build instead of the GHCR image
     container_name: f1-stream-proxy
     ports:
       - "9080:9080"
     environment:
-      - PORT=9080
+      # Only these two are worth setting; everything else has a sensible default
+      # (PORT=9080, RACE_WINDOW_HOURS=48, buffering, extraction, etc.). See README.
       - SCRAPE_INTERVAL_MIN=15
-      - SOURCES=vipbox:https://vipbox1.com/moto_gp,gkstreams:https://gkstreams.top/Formula/
-      - CACHE_TTL_SEC=300
-      - SEGMENT_CACHE_MAX=300
-      - PREBUFFER_SEGMENTS=8
-      - PREFETCH_CONCURRENCY=4
-      - PREFETCH_INTERVAL_SEC=2
-      - EXTRACT_TIMEOUT_MS=50000
-      - EXTRACT_BLOCK_ADS=true
-      - LOG_LEVEL=info
-      - RACE_WINDOW_HOURS=48
-      - PUBLIC_URL=
+      - SOURCES=vipbox:https://vipbox1.com/,gkstreams:https://api.reedstreams.link/api/matches/all
     restart: unless-stopped
