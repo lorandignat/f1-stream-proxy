@@ -137,21 +137,37 @@ export async function extractStreamUrl(streamPageUrl, opts = {}) {
   };
 
   try {
-    browser = await chromium.launch({
+    // Full Chromium's new headless mode is much less detectable than the
+    // headless shell; fall back to the default if that binary isn't installed.
+    const launchOpts = {
       headless: true,
       args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-blink-features=AutomationControlled', '--autoplay-policy=no-user-gesture-required'],
-    });
+    };
+    try {
+      browser = await chromium.launch({ ...launchOpts, channel: 'chromium' });
+    } catch (e) {
+      logger?.debug?.('full Chromium unavailable, using headless shell:', e.message);
+      browser = await chromium.launch(launchOpts);
+    }
+    const referer = opts.referer;
+    let refererHost = null;
+    try { refererHost = referer ? new URL(referer).hostname : null; } catch {}
+    let pageHost = null;
+    try { pageHost = new URL(streamPageUrl).hostname; } catch {}
+    const extraHTTPHeaders = {
+      'Sec-CH-UA': '"Chromium";v="124", "Google Chrome";v="124", "Not-A.Brand";v="99"',
+      'Sec-CH-UA-Mobile': '?0',
+      'Sec-CH-UA-Platform': '"Windows"',
+      'Sec-CH-UA-Full-Version-List': '"Chromium";v="124.0.6367.60", "Google Chrome";v="124.0.6367.60", "Not-A.Brand";v="99.0.0.0"',
+      'Accept-Language': 'en-US,en;q=0.9',
+    };
+    // Embedded players often check the referer of the site that linked them.
+    if (referer && refererHost && refererHost !== pageHost) extraHTTPHeaders.Referer = referer;
     const context = await browser.newContext({
       userAgent: ua,
       viewport: { width: 1280, height: 720 },
       locale: 'en-US',
-      extraHTTPHeaders: {
-        'Sec-CH-UA': '"Chromium";v="124", "Google Chrome";v="124", "Not-A.Brand";v="99"',
-        'Sec-CH-UA-Mobile': '?0',
-        'Sec-CH-UA-Platform': '"Windows"',
-        'Sec-CH-UA-Full-Version-List': '"Chromium";v="124.0.6367.60", "Google Chrome";v="124.0.6367.60", "Not-A.Brand";v="99.0.0.0"',
-        'Accept-Language': 'en-US,en;q=0.9',
-      },
+      extraHTTPHeaders,
     });
     await context.addInitScript(stealthInit);
     await context.addInitScript(captureInit);

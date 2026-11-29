@@ -61,8 +61,21 @@ export function createScheduler({ config, logger }) {
       const seen = new Set();
       const unique = candidates.filter((c) => (seen.has(c.id) ? false : (seen.add(c.id), true)));
 
+      // Work on the most relevant events first. Without this, a slow scrape can
+      // spend its whole budget on MotoGP links and never reach the F1 race that
+      // is actually on now.
+      const nowMs = Date.now();
+      const priority = (c) => {
+        const title = String(c.title || '').toLowerCase();
+        const f1 = /formula|f1|grand prix/.test(title);
+        const t = c.scheduleStart ? new Date(c.scheduleStart).getTime() : NaN;
+        const near = !isNaN(t) && Math.abs(t - nowMs) < 12 * 60 * 60 * 1000;
+        return (f1 ? 0 : 1) + (near ? 0 : 2);
+      };
+      unique.sort((a, b) => priority(a) - priority(b));
+
       const channels = [];
-      const CONC = 2;
+      const CONC = 4;
       for (let i = 0; i < unique.length; i += CONC) {
         const batch = unique.slice(i, i + CONC);
         const results = await Promise.all(batch.map(async (link) => {
@@ -101,13 +114,16 @@ export function createScheduler({ config, logger }) {
           if (stream && stream.url) log.info('extracted', link.id, stream.url);
           else log.info('no working stream:', link.id, error || '');
         }
+        // Publish everything that works so far. It only ever grows during a
+        // scrape, so relevant F1 channels appear without waiting for all the
+        // slow/failed links to finish.
+        if (channels.some((c) => c.streamUrl)) {
+          setChannels(channels.filter((c) => c.streamUrl));
+          state.lastScrape = new Date().toISOString();
+        }
       }
 
       const working = channels.filter((c) => c.streamUrl);
-      // Publish once, at the end: publishing inside the batch loop made the
-      // channel list flicker and could leave it empty if the first batch failed.
-      // If a scrape produced no candidates at all (all sources down) keep the
-      // previous good list rather than wiping it.
       if (unique.length > 0) {
         setChannels(working);
       } else {

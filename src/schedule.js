@@ -1,7 +1,9 @@
 const DEFAULT_API = 'https://api.jolpi.ca/ergast/f1/current.json';
 
 export async function fetchSchedule(fetchImpl = fetch, apiUrl = DEFAULT_API) {
-  const res = await fetchImpl(apiUrl, { headers: { Accept: 'application/json' } });
+  const res = await fetchImpl(apiUrl, {
+    headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0 (compatible; f1-stream-proxy/1.0)' },
+  });
   if (!res.ok) throw new Error(`schedule fetch failed: ${res.status}`);
   const data = await res.json();
   const races = (data && data.MRData && data.MRData.RaceTable && data.MRData.RaceTable.Races) || [];
