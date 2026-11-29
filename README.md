@@ -37,6 +37,21 @@ curl http://localhost:9080/playlist.m3u
 curl http://localhost:9080/epg.xml
 ```
 
+### Jellyfin setup
+
+1. **Live TV → Tuner hosts → Add → M3U**: set the URL to
+   `http://192.168.1.5:9080/playlist.m3u`.
+2. **Live TV → Guide data providers → Add → XMLTV**: set the URL to
+   `http://192.168.1.5:9080/epg.xml`. Enable it for the M3U tuner above.
+3. If the guide channels are not matched automatically, open the XMLTV
+   provider's **Map Channels** menu and pair each tuner channel with the
+   identically named EPG channel.
+4. Run **Refresh Guide** once (Scheduled Tasks) to load the first listings.
+
+The EPG currently generates 3-hour blocks aligned to the clock (00:00, 03:00,
+06:00, …) covering the next 24 hours, so there is always a programme in the
+current guide slot. Real event times from the sources are used when available.
+
 ## Layout
 
 ```
